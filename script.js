@@ -375,27 +375,52 @@ function visibleFigures(container) {
   return [...container.querySelectorAll(".polaroid:not(.is-hidden)")];
 }
 
-function openLightbox(fig) {
-  const container = fig.closest("[data-gallery]");
-  lbList = visibleFigures(container);
-  lbIndex = lbList.indexOf(fig);
-  lastFocused = document.activeElement;
+function openLightboxItems(items, index, trigger) {
+  lbList = items;
+  lbIndex = index;
+  lastFocused = trigger || document.activeElement;
   showLbPhoto();
   lightbox.hidden = false;
   document.body.style.overflow = "hidden";
   document.getElementById("lbPrev").focus();
 }
 
+function openLightbox(fig) {
+  const container = fig.closest("[data-gallery]");
+  const figs = visibleFigures(container);
+  const items = figs.map((f) => {
+    const img = f.querySelector("img");
+    return {
+      src: img.src,
+      alt: img.alt,
+      caption: f.querySelector("figcaption").textContent,
+      meta: [GROUP_LABELS[f.dataset.group] || "", f.dataset.state].filter(Boolean).join(" • "),
+    };
+  });
+  openLightboxItems(items, figs.indexOf(fig), document.activeElement);
+}
+
 function showLbPhoto() {
-  const fig = lbList[lbIndex];
-  const img = fig.querySelector("img");
-  lbImg.src = img.src;
-  lbImg.alt = img.alt;
-  lbCaption.textContent = fig.querySelector("figcaption").textContent;
-  const group = GROUP_LABELS[fig.dataset.group] || "";
-  lbMeta.textContent = [group, fig.dataset.state].filter(Boolean).join(" • ");
+  const item = lbList[lbIndex];
+  lbImg.src = item.src;
+  lbImg.alt = item.alt;
+  lbCaption.textContent = item.caption;
+  lbMeta.textContent = item.meta || "";
   lbCounter.textContent = `${lbIndex + 1} / ${lbList.length}`;
 }
+
+/* reference-lab institution photos: lightbox steps within the same card */
+document.querySelectorAll(".ref-photo").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const card = btn.closest(".ref-card");
+    const btns = [...card.querySelectorAll(".ref-photo")];
+    const items = btns.map((b) => {
+      const img = b.querySelector("img");
+      return { src: img.src, alt: img.alt, caption: b.dataset.caption || img.alt, meta: b.dataset.meta || "" };
+    });
+    openLightboxItems(items, btns.indexOf(btn), btn);
+  });
+});
 
 function stepLb(delta) {
   lbIndex = (lbIndex + delta + lbList.length) % lbList.length;
